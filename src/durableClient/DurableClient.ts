@@ -322,17 +322,19 @@ export class DurableClient implements types.DurableClient {
         entityId: EntityId,
         options: TaskHubOptions = {}
     ): Promise<EntityStateResponse<T>> {
-        let requestUrl: string;
         const { taskHubName, connectionName } = options;
+        const encodedEntityName = WebhookUtils.encodePathSegment(entityId.name, "entityId.name");
+        const encodedEntityKey = WebhookUtils.encodePathSegment(entityId.key, "entityId.key");
+        let requestUrl: string;
         if (this.clientData.rpcBaseUrl) {
             // Fast local RPC path
-            let path = `entities/${entityId.name}/${entityId.key}`;
+            let path = `entities/${encodedEntityName}/${encodedEntityKey}`;
             const query: string[] = [];
             if (taskHubName) {
-                query.push(`taskHub=${taskHubName}`);
+                query.push(`taskHub=${encodeURIComponent(taskHubName)}`);
             }
             if (connectionName) {
-                query.push(`connection=${connectionName}`);
+                query.push(`connection=${encodeURIComponent(connectionName)}`);
             }
 
             if (query.length > 0) {
@@ -354,8 +356,8 @@ export class DurableClient implements types.DurableClient {
             requestUrl = WebhookUtils.getReadEntityUrl(
                 this.clientData.baseUrl,
                 this.clientData.requiredQueryStringParameters,
-                entityId.name,
-                entityId.key,
+                encodedEntityName,
+                encodedEntityKey,
                 taskHubName,
                 connectionName
             );
@@ -440,19 +442,21 @@ export class DurableClient implements types.DurableClient {
         options: TaskHubOptions = {}
     ): Promise<void> {
         const { taskHubName, connectionName } = options;
+        const encodedEntityName = WebhookUtils.encodePathSegment(entityId.name, "entityId.name");
+        const encodedEntityKey = WebhookUtils.encodePathSegment(entityId.key, "entityId.key");
         let requestUrl: string;
         if (this.clientData.rpcBaseUrl) {
             // Fast local RPC path
-            let path = `entities/${entityId.name}/${entityId.key}`;
+            let path = `entities/${encodedEntityName}/${encodedEntityKey}`;
             const query: string[] = [];
             if (operationName) {
-                query.push(`op=${operationName}`);
+                query.push(`op=${encodeURIComponent(operationName)}`);
             }
             if (taskHubName) {
-                query.push(`taskHub=${taskHubName}`);
+                query.push(`taskHub=${encodeURIComponent(taskHubName)}`);
             }
             if (connectionName) {
-                query.push(`connection=${connectionName}`);
+                query.push(`connection=${encodeURIComponent(connectionName)}`);
             }
 
             if (query.length > 0) {
@@ -474,8 +478,8 @@ export class DurableClient implements types.DurableClient {
             requestUrl = WebhookUtils.getSignalEntityUrl(
                 this.clientData.baseUrl,
                 this.clientData.requiredQueryStringParameters,
-                entityId.name,
-                entityId.key,
+                encodedEntityName,
+                encodedEntityKey,
                 operationName,
                 taskHubName,
                 connectionName

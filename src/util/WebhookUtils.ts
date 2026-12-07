@@ -27,20 +27,20 @@ export class WebhookUtils {
     public static getReadEntityUrl(
         baseUrl: string,
         requiredQueryStrings: string,
-        entityName: string,
-        entityKey: string,
+        encodedEntityName: string,
+        encodedEntityKey: string,
         taskHubName?: string,
         connectionName?: string
     ): string {
-        let requestUrl = baseUrl + "/entities/" + entityName + "/" + entityKey + "?";
+        let requestUrl = baseUrl + "/entities/" + encodedEntityName + "/" + encodedEntityKey + "?";
 
         const queryStrings: string[] = [];
         if (taskHubName) {
-            queryStrings.push("taskHub=" + taskHubName);
+            queryStrings.push("taskHub=" + encodeURIComponent(taskHubName));
         }
 
         if (connectionName) {
-            queryStrings.push("connection=" + connectionName);
+            queryStrings.push("connection=" + encodeURIComponent(connectionName));
         }
 
         queryStrings.push(requiredQueryStrings);
@@ -51,25 +51,25 @@ export class WebhookUtils {
     public static getSignalEntityUrl(
         baseUrl: string,
         requiredQueryStrings: string,
-        entityName: string,
-        entityKey: string,
+        encodedEntityName: string,
+        encodedEntityKey: string,
         operationName?: string,
         taskHubName?: string,
         connectionName?: string
     ): string {
-        let requestUrl = baseUrl + "/entities/" + entityName + "/" + entityKey + "?";
+        let requestUrl = baseUrl + "/entities/" + encodedEntityName + "/" + encodedEntityKey + "?";
 
         const queryStrings: string[] = [];
         if (operationName) {
-            queryStrings.push("op=" + operationName);
+            queryStrings.push("op=" + encodeURIComponent(operationName));
         }
 
         if (taskHubName) {
-            queryStrings.push("taskHub=" + taskHubName);
+            queryStrings.push("taskHub=" + encodeURIComponent(taskHubName));
         }
 
         if (connectionName) {
-            queryStrings.push("connection=" + connectionName);
+            queryStrings.push("connection=" + encodeURIComponent(connectionName));
         }
 
         queryStrings.push(requiredQueryStrings);
