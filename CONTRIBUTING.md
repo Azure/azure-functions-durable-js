@@ -127,6 +127,17 @@ Now you are ready to start debugging Durable Functions end-to-end. Follow the in
 
 When debugging your changes, you may want to use your local storage instead of an Azure account. To do this, follow all the steps above, use the Azure Storage Emulator for windows to simulate the storage account, and optionally use Visual Studio to debug the .NET Durable Extension.
 
+## Host-backed entity URL smoke test
+
+Build and pack the SDK (`npm run build:nolint` and `npm pack`). In a copy of
+`test/test-app`, install the resulting tarball with `npm install --no-save <path-to-tarball>`.
+Start Azurite v3, then run `npm start` in the test app with
+`FUNCTIONS_WORKER_RUNTIME=node` and `AzureWebJobsStorage=UseDevelopmentStorage=true`.
+
+In a second terminal in the test app directory, run `node --test entity-url-roundtrip.test.mjs`.
+The test uses `http://127.0.0.1:7071` unless `FUNCTIONS_TEST_ORIGIN` is set. It checks
+the key seen by the entity after signaling and reading through both local RPC and the webhook.
+
 ## Getting help
 
  - Leave comments on your PR and @username for attention

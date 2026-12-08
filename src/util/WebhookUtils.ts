@@ -1,6 +1,20 @@
 /** @hidden */
 export class WebhookUtils {
     public static encodePathSegment(value: unknown, parameterName: string): string {
+        WebhookUtils.validatePathSegment(value, parameterName);
+        return encodeURIComponent(encodeURIComponent(encodeURIComponent(value)));
+    }
+
+    public static encodeEntityPathSegment(value: unknown, parameterName: string): string {
+        WebhookUtils.validatePathSegment(value, parameterName);
+        // Protect literal percent text without tripling the encoding of ordinary characters.
+        return encodeURIComponent(encodeURIComponent(value.replace(/%/g, "%25")));
+    }
+
+    private static validatePathSegment(
+        value: unknown,
+        parameterName: string
+    ): asserts value is string {
         if (typeof value !== "string" || value.length === 0) {
             throw new Error(`${parameterName} must be a valid string.`);
         }
@@ -19,9 +33,6 @@ export class WebhookUtils {
                 `${parameterName} must not be '.' or '..', or contain '/', '\\', '?', '#', or control characters.`
             );
         }
-
-        // The HTTP host, Durable HTTP handler, and route matcher each decode path segments.
-        return encodeURIComponent(encodeURIComponent(encodeURIComponent(value)));
     }
 
     public static getReadEntityUrl(
