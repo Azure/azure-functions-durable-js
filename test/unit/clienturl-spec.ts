@@ -297,8 +297,8 @@ describe("Client URL identifiers", () => {
             });
 
             it("encodes entity identifiers and options without changing the entity route", async () => {
-                const entityId = new EntityId("counter+", "room %20");
-                const path = `${basePath}/entities/counter%25252B/room%252520%25252520`;
+                const entityId = new EntityId("counter+", "room+ %20[1]");
+                const path = `${basePath}/entities/counter%25252B/room%252B%20%25252520%5B1%5D`;
                 const operationName = "update & verify";
                 const options = { taskHubName: "Hub+QA&Dev", connectionName: "Connection#1" };
                 const query = {

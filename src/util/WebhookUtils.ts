@@ -9,9 +9,11 @@ export class WebhookUtils {
     public static encodeEntityKey(value: unknown): string {
         WebhookUtils.validatePathSegment(value, "entityId.key");
 
-        // Keep the existing escaping for ASCII, including literal percent text.
-        // Leave non-ASCII UTF-8 bytes singly encoded to keep long Unicode keys compact.
-        return encodeURIComponent(value).replace(/%([0-7][0-9A-F])/g, "%2525$1");
+        // Extra escaping keeps the host from treating a literal '+' as a space
+        // or decoding percent-encoded text that is part of the key itself.
+        return encodeURIComponent(value).replace(/%25|%2B/g, (escape) =>
+            escape === "%25" ? "%252525" : "%252B"
+        );
     }
 
     private static validatePathSegment(
