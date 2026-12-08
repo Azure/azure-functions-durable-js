@@ -120,6 +120,11 @@ export interface DurableEntityContext<TState> {
 
 /**
  * A unique identifier for an entity, consisting of entity class and entity key.
+ *
+ * When used with `DurableClient.readEntityState` or `DurableClient.signalEntity`,
+ * neither the name nor the key may be `.` or `..` or contain `/`, `\`, `?`, `#`,
+ * or control characters. The key must fit the host's URL limits after encoding
+ * and the storage provider's limits.
  */
 export declare class EntityId {
     /**

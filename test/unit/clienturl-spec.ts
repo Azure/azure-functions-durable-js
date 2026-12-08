@@ -4,6 +4,7 @@ import chaiAsPromised = require("chai-as-promised");
 import nock = require("nock");
 import sinon = require("sinon");
 import { DurableClient } from "../../src/durableClient/DurableClient";
+import { EntityId } from "../../src/entities/EntityId";
 import { TestConstants } from "../testobjects/testconstants";
 import { TestUtils } from "../testobjects/testutils";
 
@@ -294,6 +295,63 @@ describe("Client URL identifiers", () => {
 
                 expect(scope.isDone()).to.equal(true);
             });
+
+            it("encodes entity identifiers and options without changing the entity route", async () => {
+                const entityId = new EntityId("counter+", "room+ %20[1]");
+                const path = `${basePath}/entities/counter%25252B/room%252B%20%25252520%5B1%5D`;
+                const operationName = "update & verify";
+                const options = { taskHubName: "Hub+QA&Dev", connectionName: "Connection#1" };
+                const query = {
+                    taskHub: options.taskHubName,
+                    connection: options.connectionName,
+                    ...(rpc ? {} : { code: "base64string" }),
+                };
+                const scope = nock(origin)
+                    .get(path)
+                    .query(query)
+                    .reply(200, { value: 1 })
+                    .post(path)
+                    .query({ ...query, op: operationName })
+                    .reply(202);
+
+                const client = createClient(rpc);
+                await client.readEntityState(entityId, options);
+                await client.signalEntity(entityId, operationName, undefined, options);
+
+                expect(scope.isDone()).to.equal(true);
+            });
+
+            it("does not add extra escaping to long Unicode entity keys", async () => {
+                const entityId = new EntityId("counter", "\u754c".repeat(400));
+                const path = `${basePath}/entities/counter/${"%E7%95%8C".repeat(400)}`;
+                const scope = nock(origin)
+                    .post(path)
+                    .query(true)
+                    .reply(202)
+                    .get(path)
+                    .query(true)
+                    .reply(200, { value: 1 });
+
+                const client = createClient(rpc);
+                await client.signalEntity(entityId, "update");
+                await client.readEntityState(entityId);
+
+                expect(scope.isDone()).to.equal(true);
+            });
+
+            for (const [entityId, field] of [
+                [new EntityId(".", "key"), "name"],
+                [new EntityId("counter", ".."), "key"],
+                [new EntityId("counter", "key/part"), "key"],
+            ] as const) {
+                it(`rejects ${JSON.stringify(entityId[field])} as entity ${field}`, async () => {
+                    const client = createClient(rpc);
+                    const error = `entityId.${field} must`;
+                    await expect(client.readEntityState(entityId)).to.be.rejectedWith(error);
+                    await expect(client.signalEntity(entityId)).to.be.rejectedWith(error);
+                    expect(requestSpy.called).to.equal(false);
+                });
+            }
 
             for (const name of ["rewind", "terminate", "suspend", "resume"] as const) {
                 it(`${name} keeps reason text out of URL syntax`, async () => {
