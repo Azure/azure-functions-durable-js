@@ -323,11 +323,8 @@ export class DurableClient implements types.DurableClient {
         options: TaskHubOptions = {}
     ): Promise<EntityStateResponse<T>> {
         const { taskHubName, connectionName } = options;
-        const encodedEntityName = WebhookUtils.encodeEntityPathSegment(
-            entityId.name,
-            "entityId.name"
-        );
-        const encodedEntityKey = WebhookUtils.encodeEntityPathSegment(entityId.key, "entityId.key");
+        const encodedEntityName = WebhookUtils.encodePathSegment(entityId.name, "entityId.name");
+        const encodedEntityKey = WebhookUtils.encodePathSegment(entityId.key, "entityId.key");
         let requestUrl: string;
         if (this.clientData.rpcBaseUrl) {
             // Fast local RPC path
@@ -445,11 +442,8 @@ export class DurableClient implements types.DurableClient {
         options: TaskHubOptions = {}
     ): Promise<void> {
         const { taskHubName, connectionName } = options;
-        const encodedEntityName = WebhookUtils.encodeEntityPathSegment(
-            entityId.name,
-            "entityId.name"
-        );
-        const encodedEntityKey = WebhookUtils.encodeEntityPathSegment(entityId.key, "entityId.key");
+        const encodedEntityName = WebhookUtils.encodePathSegment(entityId.name, "entityId.name");
+        const encodedEntityKey = WebhookUtils.encodePathSegment(entityId.key, "entityId.key");
         let requestUrl: string;
         if (this.clientData.rpcBaseUrl) {
             // Fast local RPC path
