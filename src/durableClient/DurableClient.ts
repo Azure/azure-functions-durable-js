@@ -324,7 +324,7 @@ export class DurableClient implements types.DurableClient {
     ): Promise<EntityStateResponse<T>> {
         const { taskHubName, connectionName } = options;
         const encodedEntityName = WebhookUtils.encodePathSegment(entityId.name, "entityId.name");
-        const encodedEntityKey = WebhookUtils.encodePathSegment(entityId.key, "entityId.key");
+        const encodedEntityKey = WebhookUtils.encodeEntityKey(entityId.key);
         let requestUrl: string;
         if (this.clientData.rpcBaseUrl) {
             // Fast local RPC path
@@ -443,7 +443,7 @@ export class DurableClient implements types.DurableClient {
     ): Promise<void> {
         const { taskHubName, connectionName } = options;
         const encodedEntityName = WebhookUtils.encodePathSegment(entityId.name, "entityId.name");
-        const encodedEntityKey = WebhookUtils.encodePathSegment(entityId.key, "entityId.key");
+        const encodedEntityKey = WebhookUtils.encodeEntityKey(entityId.key);
         let requestUrl: string;
         if (this.clientData.rpcBaseUrl) {
             // Fast local RPC path

@@ -321,6 +321,24 @@ describe("Client URL identifiers", () => {
                 expect(scope.isDone()).to.equal(true);
             });
 
+            it("does not add extra escaping to long Unicode entity keys", async () => {
+                const entityId = new EntityId("counter", "\u754c".repeat(400));
+                const path = `${basePath}/entities/counter/${"%E7%95%8C".repeat(400)}`;
+                const scope = nock(origin)
+                    .post(path)
+                    .query(true)
+                    .reply(202)
+                    .get(path)
+                    .query(true)
+                    .reply(200, { value: 1 });
+
+                const client = createClient(rpc);
+                await client.signalEntity(entityId, "update");
+                await client.readEntityState(entityId);
+
+                expect(scope.isDone()).to.equal(true);
+            });
+
             for (const [entityId, field] of [
                 [new EntityId(".", "key"), "name"],
                 [new EntityId("counter", ".."), "key"],

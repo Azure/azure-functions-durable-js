@@ -1,6 +1,23 @@
 /** @hidden */
 export class WebhookUtils {
     public static encodePathSegment(value: unknown, parameterName: string): string {
+        WebhookUtils.validatePathSegment(value, parameterName);
+        // The HTTP host, Durable HTTP handler, and route matcher each decode path segments.
+        return encodeURIComponent(encodeURIComponent(encodeURIComponent(value)));
+    }
+
+    public static encodeEntityKey(value: unknown): string {
+        WebhookUtils.validatePathSegment(value, "entityId.key");
+
+        // Keep the existing escaping for ASCII, including literal percent text.
+        // Leave non-ASCII UTF-8 bytes singly encoded to keep long Unicode keys compact.
+        return encodeURIComponent(value).replace(/%([0-7][0-9A-F])/g, "%2525$1");
+    }
+
+    private static validatePathSegment(
+        value: unknown,
+        parameterName: string
+    ): asserts value is string {
         if (typeof value !== "string" || value.length === 0) {
             throw new Error(`${parameterName} must be a valid string.`);
         }
@@ -19,9 +36,6 @@ export class WebhookUtils {
                 `${parameterName} must not be '.' or '..', or contain '/', '\\', '?', '#', or control characters.`
             );
         }
-
-        // The HTTP host, Durable HTTP handler, and route matcher each decode path segments.
-        return encodeURIComponent(encodeURIComponent(encodeURIComponent(value)));
     }
 
     public static getReadEntityUrl(

@@ -123,7 +123,8 @@ export interface DurableEntityContext<TState> {
  *
  * When used with `DurableClient.readEntityState` or `DurableClient.signalEntity`,
  * neither the name nor the key may be `.` or `..` or contain `/`, `\`, `?`, `#`,
- * or control characters.
+ * or control characters. The key must fit the host's URL limits after encoding
+ * and the storage provider's limits.
  */
 export declare class EntityId {
     /**
