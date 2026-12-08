@@ -11,6 +11,9 @@ export class WebhookUtils {
 
         // Extra escaping keeps the host from treating a literal '+' as a space
         // or decoding percent-encoded text that is part of the key itself.
+        // Otherwise we escape characters minimally to keep the URL as compact
+        // as possible to avoid breaking existing customers with long entity keys
+        // that may exceed URL length limits with the new encoding logic now in place.
         return encodeURIComponent(value).replace(/%25|%2B/g, (escape) =>
             escape === "%25" ? "%252525" : "%252B"
         );
