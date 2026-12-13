@@ -9,6 +9,7 @@ import { OrchestrationRuntimeStatus } from "./orchestrations/OrchestrationRuntim
 import { RetryOptions } from "./RetryOptions";
 import { getClient } from "./durableClient/getClient";
 import { TaskFailedError } from "./error/TaskFailedError";
+import { DurableError } from "./error/DurableError";
 
 export * as app from "./app";
 export * as trigger from "./trigger";
@@ -25,6 +26,7 @@ export {
     OrchestrationRuntimeStatus,
     RetryOptions,
     TaskFailedError,
+    DurableError,
     DummyOrchestrationContext,
     DummyEntityContext,
 };
