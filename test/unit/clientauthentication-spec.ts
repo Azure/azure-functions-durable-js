@@ -1,7 +1,11 @@
-import { HttpRequest } from "@azure/functions";
+import { HttpRequest, InvocationContext } from "@azure/functions";
+import { propagation, trace } from "@opentelemetry/api";
 import chai = require("chai");
 import chaiAsPromised = require("chai-as-promised");
 import nock = require("nock");
+import sinon = require("sinon");
+import { getClient, input } from "../../src";
+import { Constants } from "../../src/Constants";
 import { DurableClient } from "../../src/durableClient/DurableClient";
 import { OrchestrationClientInputData } from "../../src/durableClient/OrchestrationClientInputData";
 import { EntityId } from "../../src/entities/EntityId";
@@ -14,13 +18,13 @@ const origin = "http://127.0.0.1:19091";
 const webhookPath = "/runtime/webhooks/durabletask";
 const systemKey = "synthetic-INSTANCEID+key/=";
 
-function binding(rpc: boolean, query: string): OrchestrationClientInputData {
-    const data = TestUtils.createOrchestrationClientInputData("INSTANCEID", origin, "hub", "store");
+function binding(rpc: boolean, query: string, host = origin): OrchestrationClientInputData {
+    const data = TestUtils.createOrchestrationClientInputData("INSTANCEID", host, "hub", "store");
     data.managementUrls = {
         ...data.managementUrls,
-        restartPostUri: `${origin}${webhookPath}/instances/INSTANCEID/restart?taskHub=hub&connection=store`,
+        restartPostUri: `${host}${webhookPath}/instances/INSTANCEID/restart?taskHub=hub&connection=store`,
     };
-    data.rpcBaseUrl = rpc ? `${origin}/durabletask/` : undefined;
+    data.rpcBaseUrl = rpc ? `${host}/durabletask/` : undefined;
     data.requiredQueryStringParameters = query;
     for (const payload of [data.creationUrls, data.managementUrls]) {
         for (const [name, value] of Object.entries(payload)) {
@@ -202,6 +206,106 @@ describe("Client HTTP management compatibility", () => {
     after(() => {
         nock.enableNetConnect();
         nock.restore();
+    });
+
+    describe("Functions invocation ID", () => {
+        const header = "X-Azure-Functions-InvocationId";
+        const invocationId = "11111111-1111-4111-8111-111111111111";
+
+        function clientForInvocation(
+            data: OrchestrationClientInputData,
+            id?: string
+        ): DurableClient {
+            const clientInput = input.durableClient();
+            const context = new InvocationContext({
+                invocationId: id,
+                options: { extraInputs: [clientInput] },
+            });
+            context.extraInputs.set(clientInput, data);
+            return getClient(context);
+        }
+
+        for (const rpc of [true, false]) {
+            const basePath = rpc ? "/durabletask" : webhookPath;
+            for (const operation of operations.filter(({ method }) => method !== "get")) {
+                it(`sends the ID on ${operation.name} via ${basePath}`, async () => {
+                    const data = binding(rpc, "", Constants.DefaultLocalOrigin);
+                    const client = clientForInvocation(data, invocationId);
+                    const scope = nock(Constants.DefaultLocalOrigin, {
+                        reqheaders: { [header]: invocationId },
+                    })
+                        [operation.method](`${basePath}${operation.path}`)
+                        .query(true)
+                        .reply(operation.status, operation.body);
+
+                    await operation.invoke(client);
+
+                    expect(scope.isDone()).to.equal(true);
+                });
+            }
+        }
+
+        it("keeps concurrent clients isolated even when they share binding data", async () => {
+            const data = binding(true, "");
+            const otherId = "22222222-2222-4222-8222-222222222222";
+            const first = clientForInvocation(data, invocationId);
+            const second = clientForInvocation(data, otherId);
+            const firstRequest = nock(origin, { reqheaders: { [header]: invocationId } })
+                .post("/durabletask/orchestrators/First")
+                .reply(202, { id: "one" });
+            const secondRequest = nock(origin, { reqheaders: { [header]: otherId } })
+                .post("/durabletask/orchestrators/Second")
+                .reply(202, { id: "two" });
+
+            await Promise.all([first.startNew("First"), second.startNew("Second")]);
+
+            expect(firstRequest.isDone() && secondRequest.isDone()).to.equal(true);
+        });
+
+        it("omits the header for a missing invocation ID or direct construction", async () => {
+            const data = binding(true, "");
+            const scope = nock(origin, { badheaders: [header] })
+                .post("/durabletask/orchestrators/NoId")
+                .reply(202, { id: "instance" })
+                .delete("/durabletask/instances/instance")
+                .reply(200, { instancesDeleted: 1 });
+
+            await clientForInvocation(data).startNew("NoId");
+            await new DurableClient(data).purgeInstanceHistory("instance");
+
+            expect(scope.isDone()).to.equal(true);
+        });
+
+        it("sends the ID alongside the active trace headers", async () => {
+            const client = clientForInvocation(binding(true, ""), invocationId);
+            const traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+            const spanId = "00f067aa0ba902b7";
+            const traceHeaders = { traceparent: `00-${traceId}-${spanId}-01`, tracestate: "a=b" };
+            const scope = nock(origin, {
+                reqheaders: {
+                    [header]: invocationId,
+                    "Content-Type": "application/json",
+                    ...traceHeaders,
+                },
+            })
+                .post("/durabletask/orchestrators/Traced")
+                .reply(202, { id: "instance" });
+            const sandbox = sinon.createSandbox();
+            try {
+                sandbox
+                    .stub(trace, "getSpan")
+                    .returns(trace.wrapSpanContext({ traceId, spanId, traceFlags: 1 }));
+                sandbox
+                    .stub(propagation, "inject")
+                    .callsFake((_context, headers) => Object.assign(headers, traceHeaders));
+
+                await client.startNew("Traced");
+
+                expect(scope.isDone()).to.equal(true);
+            } finally {
+                sandbox.restore();
+            }
+        });
     });
 
     for (const { name, query } of bindings) {
