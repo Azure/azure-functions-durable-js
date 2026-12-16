@@ -14,7 +14,9 @@ export * as trigger from "./trigger";
 export * as input from "./input";
 
 /**
- * Returns an OrchestrationClient instance.
+ * Returns a Durable client for this function invocation. When available, the client
+ * sends the invocation ID on POST and DELETE requests to the Durable Functions
+ * extension for log correlation.
  * @param context The context object of the Azure function whose body
  *  calls this method.
  *

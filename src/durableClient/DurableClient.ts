@@ -60,20 +60,28 @@ export class DurableClient implements types.DurableClient {
     /**
      * @param clientData The object representing the orchestrationClient input
      *  binding of the Azure function that will use this client.
+     * @param invocationId The originating Azure Functions invocation ID, if available.
      */
-    constructor(private readonly clientData: OrchestrationClientInputData) {
+    constructor(private readonly clientData: OrchestrationClientInputData, invocationId?: string) {
         if (!clientData) {
             throw new TypeError(
                 `clientData: Expected OrchestrationClientInputData but got ${typeof clientData}`
             );
         }
 
+        // InvocationContext uses "unknown" when no invocation ID is available.
+        const invocationHeaders =
+            invocationId && invocationId !== "unknown"
+                ? { "X-Azure-Functions-InvocationId": invocationId }
+                : {};
         this.axiosInstance = axios.create({
             validateStatus: (status: number) => status < 600,
             headers: {
                 post: {
                     "Content-Type": "application/json",
+                    ...invocationHeaders,
                 },
+                delete: invocationHeaders,
             },
             maxContentLength: Infinity,
         });
